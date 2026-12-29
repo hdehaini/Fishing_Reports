@@ -21,7 +21,13 @@ def get_report(url, name, target_date):
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
         "Connection": "keep-alive",
     }
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=30)
+    print(f"HTTP {response.status_code} for {name}: {url} -> {response.url}")
+    if not response.ok:
+        body_preview = re.sub(r"\s+", " ", response.text)[:300]
+        print(f"Response body preview for {name}: {body_preview!r}")
+    response.raise_for_status()
+
     soup = BeautifulSoup(response.content, "html.parser")
     # Find the date on the page
     date_element = soup.find("td", class_="scale-title")
@@ -51,7 +57,8 @@ def get_report(url, name, target_date):
                 report_date,
             )  # Return an empty DataFrame with the found date if the date does not match the target date
     else:
-        print(f"No date found for {name}")  # Debug print
+        body_preview = re.sub(r"\s+", " ", response.text)[:300]
+        print(f"No date found for {name}; response body preview: {body_preview!r}")
         return pd.DataFrame(), None  # Return an empty DataFrame if no date is found
 
     # Find the table with the reports
